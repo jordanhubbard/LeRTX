@@ -1798,7 +1798,7 @@ queue item or let `docs/roadmap/` become a plan archive.
   - [x] Rebind the Standard lifecycle to litai 1.4.0; parent-tree `litai update` deferred ([upgrade record](literate-ai-upgrade.md), task `01a26919-dca3-79ab-9dc2-8c84ab8f4e86`).
   - [x] Build and test across platforms; results and open items in [platform verification](platform-verification-report.md) (task `01a26919-ddbe-7329-b1e1-6fbc3ab64e09`).
   - [x] Security and hardware-safety audit; findings F1–F4 remediated ([security review](security-review-vteam-001.md), task `01a26b6c-a46f-719a-bce5-a5b5ca56283a`).
-  - [x] Full QA regression at `77dd97f`: 426 portable tests, 21 + 2 skipped verification tests, validate, package-only release check and compileall pass; `litai verify` fails on the stale test receipt, which needs qualified evidence ([report](platform-verification-report.md#6-task-9-regression-pass-head-77dd97f), task `01a26b6c-a6b4-78ca-a0c0-d2924e6c631b`).
+  - [x] Full QA regression at `77dd97f`: 426 portable tests, 21 + 2 skipped verification tests, validate, package-only release check and compileall pass; `litai verify` fails on the stale test receipt, which needs qualified evidence ([report](platform-verification-report.md), task `01a26b6c-a6b4-78ca-a0c0-d2924e6c631b`).
   - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
 - **Evidence:**
   - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.
