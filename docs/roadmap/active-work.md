@@ -1799,6 +1799,7 @@ queue item or let `docs/roadmap/` become a plan archive.
   - [x] Build and test across platforms; results and open items in [platform verification](platform-verification-report.md) (task `01a26919-ddbe-7329-b1e1-6fbc3ab64e09`).
   - [x] Security and hardware-safety audit; findings F1–F4 remediated ([security review](security-review-vteam-001.md), task `01a26b6c-a46f-719a-bce5-a5b5ca56283a`).
   - [x] Full QA regression at `77dd97f`: 426 portable tests, 21 + 2 skipped verification tests, validate, package-only release check and compileall pass; `litai verify` fails on the stale test receipt, which needs qualified evidence ([report](platform-verification-report.md), task `01a26b6c-a6b4-78ca-a0c0-d2924e6c631b`).
+  - [x] Real NVIDIA RTX PRO 6000 Blackwell native qualification at `de072fc`: `desktop/manage.py test` 413/413 OK on Linux x86-64; L40 on Driver 570.158 / CUDA 12.8 fails warmup because `warp-lang 1.18.0` needs a CUDA 13.x driver ([report](platform-verification-report.md), task `01a26b91-8194-78e6-992a-081a2a414e06`). Windows RTX, Linux ARM64, source-binding refresh and CI litai pin remain open.
   - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
 - **Evidence:**
   - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.

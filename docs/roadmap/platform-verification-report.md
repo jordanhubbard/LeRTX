@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [VTEAM-001](active-work.md#vteam-001-staff-and-sequence-the-autonomous-engineering-initiative)
-- **Completion / archival evidence:** pending while VTEAM-001 remains open; the open items in section 5 need RTX hardware or an upstream publication
+- **Completion / archival evidence:** pending while VTEAM-001 remains open; the remaining open items (section 7) need Windows and Linux ARM64 hosts or an upstream publication. Linux x86-64 real-RTX qualification passed (section 7)
 - **Task:** `01a26919-ddbe-7329-b1e1-6fbc3ab64e09` (initiative task 6 of 6)
 - **Branch:** `vteam/lertx-autonomous`. Task 6 verified commit `5f86973`; task 9 (`01a26b6c-a6b4-78ca-a0c0-d2924e6c631b`) re-verified HEAD `77dd97f` after the security audit and UI polish (section 6)
 - **Authority:** subordinate to `PROJECT.md` and [active work](active-work.md). Records
@@ -102,3 +102,56 @@ found, so no source change was made.
 Not re-run in task 9: Linux x86-64 (last result 392 passed, 13 GPU-only failures, at
 `5f86973`; 34 newer tests are unverified there). Linux ARM64, Windows x86-64, macOS x86-64
 and RTX Linux/Windows hardware remain not run; nothing is claimed for them.
+
+## 7. Real NVIDIA RTX qualification on Horde GPU hosts (task `01a26b91-8194-78e6-992a-081a2a414e06`)
+
+### 7.1 Linux x86-64, NVIDIA RTX PRO 6000 Blackwell: PASS, 413/413
+
+| Item | Value |
+|------|-------|
+| Host | Horde `gke-newhouse` (`kse-jira-qa-1127`), Ubuntu 22.04.5 LTS x86_64 |
+| GPU | `NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb`, 24 GiB VRAM, `sm_120` |
+| Driver / CUDA | NVIDIA Driver `595.91.07`, CUDA `13.2` |
+| Commit verified | `de072fc` (`Convert VTEAM-001 tests from pytest to stdlib unittest`) |
+| Environment | Locked `.venv` built by `python3 desktop/manage.py build`: Python `3.11.18`, `ovrtx 0.5.1.385782`, `ovstage 0.2.1.385922`, `newton 1.6.1`, `warp-lang 1.18.0`, `usd-core 26.8`, `PySide6 6.12.0`, `lertx-robot-assets 1.0.0` |
+| `python3 desktop/manage.py doctor` | `ready_for_launch: true`, `problems: []` |
+| First-install RTX shader warmup (`lertx.warmup`) | succeeded cleanly on `ovrtx` |
+| `xvfb-run -a -s "-screen 0 1280x800x24" python3 desktop/manage.py test` | **`Ran 413 tests in 259.287s`, `OK`** (0 failures, 0 errors) |
+
+The 413 tests cover the portable, UI, security, accuracy-monitor and joint-limit-discovery
+suites and the native RTX/CUDA modules that failed on the GPU-less host in section 3:
+`test_launch_native`, `test_native_integration`, `test_photo_window_native`,
+`test_physics_native`, `test_reconstruction_native`, `test_robot_dynamics`,
+`test_robot_render_native`, `test_runtime_native`, `test_window_native`.
+
+**Defect caught and fixed.** The first Blackwell run failed because three VTEAM-001 test
+files imported `pytest`, which is absent from the locked stdlib-`unittest` `.venv`. They were
+converted to `unittest` in `de072fc`; the run above is on that commit.
+
+This resolves the "Linux x86-64 GPU/native tests not runnable" and "re-run Linux x86-64 at
+current HEAD" items. It supersedes section 3 for hosts with a supported driver.
+
+### 7.2 Linux x86-64, NVIDIA L40: driver-floor finding (Driver 570.158 / CUDA 12.8)
+
+Host: Horde `dgxc-az27` (`jkh-0d0355ccc7`), `NVIDIA L40` (48 GB VRAM), Driver `570.158.01`,
+CUDA `12.8`. `desktop/manage.py build` built the locked `.venv` cleanly, but `lertx.warmup`
+failed with `ValueError: Invalid device identifier: cuda:0`.
+
+**Cause and requirement:** `warp-lang 1.18.0` is built against CUDA Toolkit `13.4` and
+needs an NVIDIA Driver that supports CUDA 13.x. Driver `595.91.07` / CUDA `13.2` works
+(section 7.1); Driver `570.158.01` / CUDA `12.8` does not. Hosts must have a CUDA 13.x
+capable driver before running the native suite. This is an environment requirement, not a
+source defect; the same error explains the GPU-less failures in section 3. The native suite
+was not run on this host.
+
+### 7.3 Remaining open items
+
+- Windows x86-64 RTX VM (`omnired*`): needs Teleport `tsh login` for SSH; not yet executed.
+- Linux ARM64: not yet executed.
+- macOS x86-64: not run.
+- `verification/upstream-release-review.json` source binding refresh (finding 1): still open. The Blackwell run proves native qualification passes but the binding was not regenerated or hand-edited.
+- CI `framework` job `litai 1.4.0` wheel pin (finding 2): still open pending a published wheel.
+- `litai verify` receipt gate (finding 5): still open; needs a finalized qualified candidate.
+- Supervised live-hardware qualification of limit discovery: not done.
+
+Local re-check after this update: `litai project validate` `ok: true`; `litai verify` reports the `receipt` gate as `fail` (`project.test_receipt_stale`, finding 5) with authority and locks passing and two gates skipped. The top-level `ok` flag read `true` in this run, but the failing gate is unchanged and is not claimed as passing.
