@@ -8,6 +8,7 @@ from .hardware import HardwareSession
 from .robot import JOINT_NAMES,ROOTS
 from .setup_calibration import RangeCapture,JointSweep,reference_pose,save_json
 from .hardware_calibration import save_binding
+from .limit_discovery import CalibrationStore
 from .setup_visuals import JOINT_GUIDES,JointMap,SetupPreviewPanel
 from .arm_colors import role_color,ROLE_NAMES
 
@@ -460,6 +461,7 @@ def build_setup_wizard(owner,session_factory=HardwareSession,scanner=None, *, in
                     save_json(self.run_dir/'calibration.json',self.capture.calibration().values)
                     save_binding(self.run_dir/'binding.json',self.capture.binding(self.session.device_id))
                     save_json(self.run_dir/'setup.json',dict(schema=1,role=self.role,device_id=self.session.device_id,calibration_id=self.capture.calibration().identity))
+                    CalibrationStore(self.run_dir.parent).record_manual(self.run_dir,self.capture.calibration(),self.role,self.session.device_id)
                     self.pending=False;self.step=10;self.render_step()
                 except Exception as exc:self.status.setText('Calibration is on the arm but saving files failed: '+str(exc));return
             if sample and not s['stale']:

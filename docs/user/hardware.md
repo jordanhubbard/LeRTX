@@ -80,6 +80,20 @@ To use an existing LeRobot calibration instead:
    Body-joint readings use LeRobot's degree convention; gripper readings use
    normalized percent. These degrees are not automatically the USD joint angles.
 
+## Automatic joint-limit discovery
+
+**Calibration → Automatic joint-limit discovery** replaces hand-positioning with a
+sensor-only probe. The arm must be connected to nothing else (disconnect it in the
+Hardware panel), supported, with torque off. Type `ARM`, press **Start discovery**; the
+motors move one joint at a time at ≤ 100 ticks/s and ≤ 20% torque. Each end is detected
+from position stall, velocity drop or sustained load/current, then backed off 40 ticks.
+**EMERGENCY STOP** (or any fault: effort ceiling, over-temperature, tracking error,
+lost torque or feedback, travel cap, timeout) releases torque and aborts. Discovery
+never writes motor EEPROM. Save stores an inactive `auto-…` run beside your manual
+runs; choose it and press **Use selected calibration** to switch, **Roll back** to
+return. The list marks each source `[AUTO]` or `[MANUAL]`. The wrist roll is stored as
+a full turn as in the guided flow. A simulated arm is available from the same menu.
+
 ## Manual motor movement
 
 Support the arm, clear its workspace and keep its motor power switch accessible.

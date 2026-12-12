@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add automatic joint-limit discovery (Calibration menu) as an alternative to the
+  guided calibration wizard. It probes each joint slowly under a bounded torque limit
+  using only servo feedback (stall, velocity drop, load/current), backs off a safety
+  margin, and aborts with torque release on any emergency condition. Results are saved
+  as a separate run tagged `auto-discovered` in `provenance.json`; they never replace a
+  manual calibration until explicitly activated, and activation can be rolled back.
+  Guided runs now record `manual-guided` provenance.
+
 - Speed up the macOS Metal viewport by drawing indexed robot meshes, caching
   authored transforms, and reading back from a private render target. Opening
   the default pair is no longer a multi-second Python tessellation.
