@@ -1784,3 +1784,16 @@ queue item or let `docs/roadmap/` become a plan archive.
     defect in [Literate AI #65](https://github.com/jordanhubbard/literate-ai/issues/65).
     Keep the receipt gate failing until target-specific dependency admission is
     supported; do not fabricate a Linux installation of the macOS dependency.
+
+### [ ] VTEAM-001 — Staff and sequence the autonomous engineering initiative
+
+- **Priority:** high
+- **Owner:** Project management
+- **Direction:** Staff the dependency refresh, physical-vs-simulation accuracy monitor, sensor-feedback joint-limit discovery, Literate AI upgrade and all-platform qualification.
+- **Conclusion:** Follow [the staffing plan](vteam-staffing-plan.md); it assigns roles, platform matrices and handoff gates without changing product requirements or safety gates.
+- **Depends on:** none
+- **Implementation:**
+  - [x] Review the repository and record staffing, architecture and risk plan (task `01a26919-d7ed-7bca-9cf3-911ec82e2464`).
+  - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
+- **Evidence:**
+  - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.
