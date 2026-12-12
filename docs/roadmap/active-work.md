@@ -1797,6 +1797,7 @@ queue item or let `docs/roadmap/` become a plan archive.
   - [x] Refresh non-frozen dependencies and document held vendor pins ([dependency refresh](dependency-refresh.md), task `01a26919-d922-7ff5-a6d4-017b2120bf10`).
   - [x] Rebind the Standard lifecycle to litai 1.4.0; parent-tree `litai update` deferred ([upgrade record](literate-ai-upgrade.md), task `01a26919-dca3-79ab-9dc2-8c84ab8f4e86`).
   - [x] Build and test across platforms; results and open items in [platform verification](platform-verification-report.md) (task `01a26919-ddbe-7329-b1e1-6fbc3ab64e09`).
+  - [x] Security and hardware-safety audit; findings F1–F4 remediated ([security review](security-review-vteam-001.md), task `01a26b6c-a46f-719a-bce5-a5b5ca56283a`).
   - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
 - **Evidence:**
   - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.

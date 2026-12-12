@@ -33,6 +33,10 @@ from .setup_calibration import RangeCapture, save_json
 # Hard ceilings mirror the reviewed register contract in usb_bus.WRITABLE.
 MAX_SPEED = 100          # ticks/s (HardwareSession.SPEED)
 MAX_TORQUE_LIMIT = 300   # register 48 upper bound (30% of rated torque)
+MAX_ABORT_LOAD = 300     # |load| in 0.1 % units; the default 260 may only be tightened
+MAX_ABORT_CURRENT = 500  # raw current counts
+MAX_ABORT_TEMPERATURE = 59   # usb_bus.sample_motor faults at 60 C
+MAX_LEAD_LIMIT = 200     # ticks of goal-vs-position tracking error
 ARM_PHRASE = 'ARM'
 AUTO, MANUAL = 'auto-discovered', 'manual-guided'
 STATES = ('idle', 'armed', 'running', 'done', 'aborted', 'failed')
@@ -81,8 +85,17 @@ class ProbeSettings:
             raise ValueError('invalid probe timing or travel bound')
         if not 8 <= self.backoff_margin <= 400:
             raise ValueError('backoff_margin must be within 8..400 ticks')
-        if self.contact_load >= self.abort_load or self.contact_current >= self.abort_current:
-            raise ValueError('contact thresholds must stay below emergency abort thresholds')
+        if not 0 < self.contact_load < self.abort_load or not 0 < self.contact_current < self.abort_current:
+            raise ValueError('contact thresholds must be positive and stay below emergency abort thresholds')
+        # The emergency ceilings may be tightened but never relaxed past the hardware-reviewed maxima.
+        if self.abort_load > MAX_ABORT_LOAD or self.abort_current > MAX_ABORT_CURRENT:
+            raise ValueError(f'abort_load/abort_current may not exceed {MAX_ABORT_LOAD}/{MAX_ABORT_CURRENT}')
+        if not 0 < self.abort_temperature <= MAX_ABORT_TEMPERATURE:
+            raise ValueError(f'abort_temperature must be within 1..{MAX_ABORT_TEMPERATURE} C')
+        if not 0 < self.max_lead <= MAX_LEAD_LIMIT:
+            raise ValueError(f'max_lead must be within 1..{MAX_LEAD_LIMIT} ticks')
+        if not 0 < self.sweep_timeout_margin <= 30 or not 0 < self.settle_timeout <= 10:
+            raise ValueError('sweep_timeout_margin must be within 1..30 s and settle_timeout within 1..10 s')
 
 
 # ---------------------------------------------------------------- servo I/O
@@ -389,9 +402,10 @@ class LimitProbe:
                 break
         else:
             contact.backoff_complete = False
+            # A joint that cannot retreat from its contact is bound or blocked; never carry on driving it.
+            self._fail('backoff-incomplete', f'joint did not retreat to {target} within {s.settle_timeout:.0f} s; possible mechanical bind')
         if contact.bounded_by == 'contact' and sample and (abs(sample['load']) >= s.contact_load or sample['current'] >= s.contact_current):
-            if contact.backoff_complete:
-                self._fail('load-persisted', 'effort stayed high after backing off; possible mechanical bind')
+            self._fail('load-persisted', 'effort stayed high after backing off; possible mechanical bind')
         return contact
 
     def run(self):

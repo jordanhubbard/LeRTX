@@ -4,6 +4,7 @@ Register definitions match LeRobot e595b7902714ba51f91e47523f66f89c5181b649.
 The upstream SDK is vendored unchanged; only its port implementation is adapted.
 """
 import os
+import threading
 import time
 
 IDS = tuple(range(1, 7))
@@ -53,6 +54,8 @@ class FeetechBus:
             def clearPort(self):
                 # SDK flush() can block indefinitely on some USB drivers.
                 self.ser.reset_input_buffer()
+        # Serialise serial transactions so an emergency torque release from another thread can never interleave with a probe's frame.
+        self._io = threading.RLock()
         self.port = BoundedPort(port)
         self.packet = sdk.PacketHandler(0)
         self.metadata = {}
@@ -82,6 +85,10 @@ class FeetechBus:
         return self.metadata
 
     def read(self, motor, address, size):
+        with self._io:
+            return self._read(motor, address, size)
+
+    def _read(self, motor, address, size):
         for attempt in range(2):
             try:
                 data, communication, error = self.packet.readTxRx(self.port, motor, address, size)
@@ -104,6 +111,10 @@ class FeetechBus:
         self._write_checked(motor,address,size,value)
 
     def _write_checked(self,motor,address,size,value):
+        with self._io:
+            self._write_locked(motor,address,size,value)
+
+    def _write_locked(self,motor,address,size,value):
         try:
             communication, error = self.packet.writeTxRx(self.port, motor, address, size, list(value.to_bytes(size,'little')))
             if communication != 0 or error:
