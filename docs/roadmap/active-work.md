@@ -1802,6 +1802,7 @@ queue item or let `docs/roadmap/` become a plan archive.
   - [x] Real NVIDIA RTX PRO 6000 Blackwell native qualification at `de072fc`: `desktop/manage.py test` 413/413 OK on Linux x86-64; L40 on Driver 570.158 / CUDA 12.8 fails warmup because `warp-lang 1.18.0` needs a CUDA 13.x driver ([report](platform-verification-report.md), task `01a26b91-8194-78e6-992a-081a2a414e06`). Windows RTX, Linux ARM64, source-binding refresh and CI litai pin remain open.
   - [x] macOS Metal port review: clip-space, pick-ray, winding and cleanup defects fixed with real-Metal tests; 421 tests pass on Apple M5 Pro ([review](macos-metal-port-review.md), task `01a26b9c-7c67-7742-bd58-8925660dbe3f`).
   - [x] QA verification of the macOS Metal fixes at `bdcb198`: 421 stdlib `unittest` tests OK on macOS arm64, `litai project validate` ok with no warnings or errors, and the macOS Metal [review](macos-metal-port-review.md) is linked here; `litai verify` still fails only on the stale test receipt (task `01a26b9c-7d96-7ebe-be8c-eb0fdeff77af`).
+  - [x] Windows x86-64 NVIDIA A40 RTX native qualification: 421 tests OK (skipped=9) at `78aa84a` after a Windows-only CRLF test fix; all three native platforms green ([report](platform-verification-report.md), task `01a26bb7-7db8-75f0-9eb9-c6814d7aaff4`).
   - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
 - **Evidence:**
   - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.

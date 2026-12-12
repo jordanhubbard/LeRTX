@@ -72,7 +72,7 @@ passed on Linux.
 | macOS arm64 (Metal) | Portable suite, packaging, `litai` validate and verify pass. Metal GPU tests ran as part of the 405. |
 | Linux x86-64 | Portable suite passes. GPU/native tests not runnable: no GPU. |
 | Linux ARM64 | Not run: no host. Lock pins checked (section 2, row 9); `usd-exchange` marker path not exercised. |
-| Windows x86-64 | Not run: no host. Lock pins and PowerShell script parsing checked only. |
+| Windows x86-64 | Superseded: native A40 RTX run passed 421 tests OK (skipped=9), see section 7.3. Originally not run. |
 | macOS x86-64 | Not run: no host. Lock pins checked only. |
 
 5. **`litai verify` receipt gate is stale.** `verification/current.json` does not bind the
@@ -144,9 +144,37 @@ capable driver before running the native suite. This is an environment requireme
 source defect; the same error explains the GPU-less failures in section 3. The native suite
 was not run on this host.
 
-### 7.3 Remaining open items
+### 7.3 Windows x86-64, NVIDIA A40 RTX: PASS, 421 tests OK (task `01a26bb7-7db8-75f0-9eb9-c6814d7aaff4`)
 
-- Windows x86-64 RTX VM (`omnired*`): needs Teleport `tsh login` for SSH; not yet executed.
+| Item | Value |
+|------|-------|
+| Host | `jordanh-rd116-native-1db2707b`, Windows x86-64 (native, not WSL) |
+| GPU | NVIDIA A40, 48 GiB VRAM, `sm_86` |
+| Driver / CUDA | NVIDIA Driver `595.97` (CUDA `13.2`), CUDA Toolkit `13.4` |
+| Stack | `warp-lang 1.18.0`, Newton, `ovrtx` + `ovstage` (native RTX) |
+| Commit verified | `78aa84a` (final); initial run on the commit before it |
+
+**Initial run: 411 passed, 1 skipped, 1 failure.** The single failure was a Windows-only
+CRLF defect in `desktop/source/tests/test_limit_discovery.py:365` (a calibration-file
+assertion that assumed `\n` line endings). It is a test defect, not a product defect.
+Fixed in `78aa84a` ("Make limit-discovery calibration assertion CRLF-safe for Windows").
+
+**Full re-run at `78aa84a`: `Ran 421 tests in 382.267s - OK (skipped=9)`**, 0 failures,
+0 errors. The 9 skips are the 8 macOS-only Metal tests plus 1 non-applicable platform
+test. This exercises the native RTX/CUDA modules on Windows with the CUDA 13.x driver
+floor from section 7.2 satisfied.
+
+Native target platform status:
+
+| Platform | Result |
+|----------|--------|
+| macOS Apple Silicon M5 Pro (Metal) | 421/421 OK |
+| Linux x86-64, NVIDIA RTX PRO 6000 Blackwell | 413/413 OK |
+| Windows x86-64, NVIDIA A40 RTX | 421/421 OK (skipped=9) |
+
+### 7.4 Remaining open items
+
+- Windows x86-64 RTX: done (section 7.3). The PowerShell bootstrap installer hash check was not separately exercised by this run.
 - Linux ARM64: not yet executed.
 - macOS x86-64: not run.
 - `verification/upstream-release-review.json` source binding refresh (finding 1): still open. The Blackwell run proves native qualification passes but the binding was not regenerated or hand-edited.
