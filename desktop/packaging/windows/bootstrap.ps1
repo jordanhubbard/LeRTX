@@ -50,7 +50,15 @@ $python = Find-RealPython311
 if (-not $python) {
     Write-Output 'No usable Python 3.11/3.12 found; installing Python 3.11 for the current user...'
     $installer = Join-Path $env:TEMP 'lertx-python-3.11.9-amd64.exe'
+    # Pinned SHA-256 of python-3.11.9-amd64.exe; the installer never runs unless the download matches.
+    $expectedSha256 = '5ee42c4eee1e6b4464bb23722f90b45303f79442df63083f05322f1785f5fdde'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe' -OutFile $installer
+    $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path $installer).Hash.ToLowerInvariant()
+    if ($actualSha256 -ne $expectedSha256) {
+        Remove-Item $installer -ErrorAction SilentlyContinue
+        throw "Python installer SHA-256 mismatch (expected $expectedSha256, got $actualSha256); refusing to run it."
+    }
     Start-Process -FilePath $installer -ArgumentList '/quiet', 'InstallAllUsers=0', 'PrependPath=1', 'Include_launcher=1', 'Include_test=0' -Wait
     Remove-Item $installer -ErrorAction SilentlyContinue
     $python = Find-RealPython311

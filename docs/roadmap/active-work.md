@@ -1784,3 +1784,25 @@ queue item or let `docs/roadmap/` become a plan archive.
     defect in [Literate AI #65](https://github.com/jordanhubbard/literate-ai/issues/65).
     Keep the receipt gate failing until target-specific dependency admission is
     supported; do not fabricate a Linux installation of the macOS dependency.
+
+### [ ] VTEAM-001 — Staff and sequence the autonomous engineering initiative
+
+- **Priority:** high
+- **Owner:** Project management
+- **Direction:** Staff the dependency refresh, physical-vs-simulation accuracy monitor, sensor-feedback joint-limit discovery, Literate AI upgrade and all-platform qualification.
+- **Conclusion:** Follow [the staffing plan](vteam-staffing-plan.md); it assigns roles, platform matrices and handoff gates without changing product requirements or safety gates.
+- **Depends on:** none
+- **Implementation:**
+  - [x] Review the repository and record staffing, architecture and risk plan (task `01a26919-d7ed-7bca-9cf3-911ec82e2464`).
+  - [x] Refresh non-frozen dependencies and document held vendor pins ([dependency refresh](dependency-refresh.md), task `01a26919-d922-7ff5-a6d4-017b2120bf10`).
+  - [x] Rebind the Standard lifecycle to litai 1.4.0; parent-tree `litai update` deferred ([upgrade record](literate-ai-upgrade.md), task `01a26919-dca3-79ab-9dc2-8c84ab8f4e86`).
+  - [x] Build and test across platforms; results and open items in [platform verification](platform-verification-report.md) (task `01a26919-ddbe-7329-b1e1-6fbc3ab64e09`).
+  - [x] Security and hardware-safety audit; findings F1–F4 remediated ([security review](security-review-vteam-001.md), task `01a26b6c-a46f-719a-bce5-a5b5ca56283a`).
+  - [x] Full QA regression at `77dd97f`: 426 portable tests, 21 + 2 skipped verification tests, validate, package-only release check and compileall pass; `litai verify` fails on the stale test receipt, which needs qualified evidence ([report](platform-verification-report.md), task `01a26b6c-a6b4-78ca-a0c0-d2924e6c631b`).
+  - [x] Real NVIDIA RTX PRO 6000 Blackwell native qualification at `de072fc`: `desktop/manage.py test` 413/413 OK on Linux x86-64; L40 on Driver 570.158 / CUDA 12.8 fails warmup because `warp-lang 1.18.0` needs a CUDA 13.x driver ([report](platform-verification-report.md), task `01a26b91-8194-78e6-992a-081a2a414e06`). Windows RTX, Linux ARM64, source-binding refresh and CI litai pin remain open.
+  - [x] macOS Metal port review: clip-space, pick-ray, winding and cleanup defects fixed with real-Metal tests; 421 tests pass on Apple M5 Pro ([review](macos-metal-port-review.md), task `01a26b9c-7c67-7742-bd58-8925660dbe3f`).
+  - [x] QA verification of the macOS Metal fixes at `bdcb198`: 421 stdlib `unittest` tests OK on macOS arm64, `litai project validate` ok with no warnings or errors, and the macOS Metal [review](macos-metal-port-review.md) is linked here; `litai verify` still fails only on the stale test receipt (task `01a26b9c-7d96-7ebe-be8c-eb0fdeff77af`).
+  - [x] Windows x86-64 NVIDIA A40 RTX native qualification: 421 tests OK (skipped=9) at `78aa84a` after a Windows-only CRLF test fix; all three native platforms green ([report](platform-verification-report.md), task `01a26bb7-7db8-75f0-9eb9-c6814d7aaff4`).
+  - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
+- **Evidence:**
+  - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.

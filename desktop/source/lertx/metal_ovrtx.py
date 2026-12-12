@@ -250,7 +250,7 @@ def _fan_triangles(counts, indices):
     return out[:triangle]
 
 
-def _triangle_mesh(points, counts, indices):
+def _triangle_mesh(points, counts, indices, left_handed=False):
     points = np.ascontiguousarray(points, dtype=np.float32).reshape(-1, 3)
     counts = np.asarray(counts, dtype=np.int32).reshape(-1)
     indices = np.asarray(indices, dtype=np.int32).reshape(-1)
@@ -264,6 +264,8 @@ def _triangle_mesh(points, counts, indices):
             return None
     v0, v1, v2 = points[tris[:, 0]], points[tris[:, 1]], points[tris[:, 2]]
     face_n = np.cross(v1 - v0, v2 - v0)
+    if left_handed:
+        face_n = -face_n
     normals = np.zeros_like(points)
     np.add.at(normals, tris[:, 0], face_n)
     np.add.at(normals, tris[:, 1], face_n)
@@ -274,12 +276,14 @@ def _triangle_mesh(points, counts, indices):
 
 
 def _mesh_geometry(mesh):
+    from pxr import UsdGeom
     points = mesh.GetPointsAttr().Get()
     counts = mesh.GetFaceVertexCountsAttr().Get()
     indices = mesh.GetFaceVertexIndicesAttr().Get()
     if not points or not counts or not indices:
         return None
-    return _triangle_mesh(points, counts, indices)
+    left = mesh.GetOrientationAttr().Get() == UsdGeom.Tokens.leftHanded
+    return _triangle_mesh(points, counts, indices, left_handed=left)
 
 
 def _packed_geometry(packed, color):
@@ -377,6 +381,14 @@ def _worlds_from_graph(nodes, overrides):
     return worlds
 
 
+# Gf projections target OpenGL clip space (z in [-w, w]); Metal clips to
+# [0, w]. Row-vector remap z' = 0.5*z + 0.5*w so the near half of the depth
+# range is not clipped away.
+GL_TO_METAL_CLIP = np.eye(4, dtype=np.float64)
+GL_TO_METAL_CLIP[2, 2] = 0.5
+GL_TO_METAL_CLIP[3, 2] = 0.5
+
+
 def _camera_matrices(stage, product_path, overrides, width, height):
     from pxr import Usd, UsdGeom, UsdRender
     product = UsdRender.Product(stage.GetPrimAtPath(product_path))
@@ -399,10 +411,9 @@ def _camera_matrices(stage, product_path, overrides, width, height):
 def _ray_from_ndc(view, proj, u, v, frustum=None):
     if frustum is not None:
         from pxr import Gf
-        window = frustum.GetWindow()
-        minimum, maximum = window.GetMin(), window.GetMax()
-        x = minimum[0] + float(u) * (maximum[0] - minimum[0])
-        y = maximum[1] - float(v) * (maximum[1] - minimum[1])
+        # ComputePickRay takes normalized window coordinates in [-1, 1].
+        x = 2.0 * float(u) - 1.0
+        y = 1.0 - 2.0 * float(v)
         ray = frustum.ComputePickRay(Gf.Vec2d(x, y))
         direction = np.array(ray.direction, dtype=np.float64)
         norm = np.linalg.norm(direction)
@@ -539,10 +550,18 @@ class Renderer:
         self._drawables = []
         self._usd_id = None
         self._xform_nodes = {}
+        self._path_ids = {}
+        self._ids_to_path = {}
+        self._selection.clear()
+        self._pick = None
 
     def destroy(self):
         self.detach_ovstage()
         self._color = self._color_cpu = self._depth = self._pipeline = None
+        self._depth_state = self._uniform_pool = self._uniform_cpu = None
+        self._cpu_frame = None
+        self._size = (0, 0)
+        self._queue = None
 
     def set_selection_group_styles(self, styles):
         self._styles = dict(styles)
@@ -620,6 +639,8 @@ class Renderer:
             self._drawables = []
             self._usd_id = None
             self._xform_nodes = {}
+            self._path_ids = {}
+            self._ids_to_path = {}
             return
         if self._usd_id is usd:
             return
@@ -667,7 +688,7 @@ class Renderer:
         light = np.array((0.35, 0.8, 0.45), dtype=np.float32)
         style = self._styles.get(1) or SelectionGroupStyle()
         tint = np.array(style.outline_color[:3], dtype=np.float32)
-        view_proj = (view @ proj).astype(np.float32)
+        view_proj = (view @ proj @ GL_TO_METAL_CLIP).astype(np.float32)
         worlds = _worlds_from_graph(self._xform_nodes, overrides)
         n = len(self._drawables)
         self._ensure_uniform_pool(Metal, n)
