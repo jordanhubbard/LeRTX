@@ -84,8 +84,11 @@ To use an existing LeRobot calibration instead:
 
 **Calibration → Automatic joint-limit discovery** replaces hand-positioning with a
 sensor-only probe. The arm must be connected to nothing else (disconnect it in the
-Hardware panel), supported, with torque off. Type `ARM`, press **Start discovery**; the
-motors move one joint at a time at ≤ 100 ticks/s and ≤ 20% torque. Each end is detected
+Hardware panel), supported, with torque off. Type `ARM`, press **Arm** (or Enter), then **Start discovery**; while it runs the joint
+checkboxes and arming controls are locked, and only **EMERGENCY STOP** stays active. Arming
+expires after 60 s. Errors appear in red under the progress area (for example, no arm
+assigned in Devices, or the port busy). the
+motors move one joint at a time at ≤ 60 ticks/s and ≤ 20% torque (cap 200/1000). Each end is detected
 from position stall, velocity drop or sustained load/current, then backed off 40 ticks.
 **EMERGENCY STOP** (or any fault: effort ceiling, over-temperature, tracking error,
 lost torque or feedback, travel cap, timeout) releases torque and aborts. Discovery
@@ -93,6 +96,18 @@ never writes motor EEPROM. Save stores an inactive `auto-…` run beside your ma
 runs; choose it and press **Use selected calibration** to switch, **Roll back** to
 return. The list marks each source `[AUTO]` or `[MANUAL]`. The wrist roll is stored as
 a full turn as in the guided flow. A simulated arm is available from the same menu.
+
+## Physical-vs-simulation accuracy monitor
+
+**Monitor → Physical vs simulation accuracy** (with a **simulated sensors** variant that
+needs no hardware) compares measured motor feedback and the camera silhouette with the digital
+twin's expected pose. It is strictly read-only and never sends motor commands. The
+status bar shows `Twin accuracy NN% · STATE`; states are ACCURATE, ONE SENSOR (only
+motors or only camera available), DRIFT WARNING, OUT OF SYNC and NO DATA. The dialog lists
+per-joint residuals, camera IoU and offset, sensor latency and drift alerts. If it shows
+NO DATA, connect the follower read-only with a saved calibration and joint binding, load
+the twin and enable the camera. Residuals measure agreement with the twin, not absolute
+real-world accuracy.
 
 ## Manual motor movement
 

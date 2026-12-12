@@ -67,20 +67,23 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
             self.joint_checks = {}
             row = QHBoxLayout()
             for n in JOINT_NAMES:
-                box = QCheckBox(n.replace('_', ' ')); box.setChecked(True); row.addWidget(box); self.joint_checks[n] = box
+                box = QCheckBox(n.replace('_', ' ')); box.setChecked(True); box.setAccessibleName('Probe ' + n.replace('_', ' '))
+                row.addWidget(box); self.joint_checks[n] = box
             layout.addLayout(row)
             self.limits_label = QLabel(); self.limits_label.setAccessibleName('Safety limits'); layout.addWidget(self.limits_label)
             arm_row = QHBoxLayout()
-            self.arm_text = QLineEdit(); self.arm_text.setPlaceholderText(f'Type {ARM_PHRASE} to arm'); arm_row.addWidget(self.arm_text)
+            self.arm_text = QLineEdit(); self.arm_text.setPlaceholderText(f'Type {ARM_PHRASE} to arm')
+            self.arm_text.setAccessibleName('Arm confirmation phrase'); self.arm_text.returnPressed.connect(self.arm); arm_row.addWidget(self.arm_text)
             self.arm_button = QPushButton('Arm'); self.arm_button.clicked.connect(self.arm); arm_row.addWidget(self.arm_button)
             self.start_button = QPushButton('Start discovery'); self.start_button.setEnabled(False)
             self.start_button.clicked.connect(self.start); arm_row.addWidget(self.start_button)
             self.stop_button = QPushButton('EMERGENCY STOP')
             self.stop_button.setStyleSheet('background:#c62828;color:white;font-weight:bold')
+            self.stop_button.setAccessibleName('Emergency stop'); self.stop_button.setToolTip('Release torque immediately')
             self.stop_button.clicked.connect(self.emergency_stop); arm_row.addWidget(self.stop_button)
             layout.addLayout(arm_row)
             self.state_label = QLabel('Idle — not armed'); self.state_label.setAccessibleName('Discovery state'); layout.addWidget(self.state_label)
-            self.progress = QProgressBar(); self.progress.setRange(0, 100); layout.addWidget(self.progress)
+            self.progress = QProgressBar(); self.progress.setRange(0, 100); self.progress.setAccessibleName('Discovery progress'); layout.addWidget(self.progress)
             self.live_label = QLabel('Safety readout: —'); self.live_label.setAccessibleName('Safety readout'); layout.addWidget(self.live_label)
             grid = QGridLayout(); layout.addLayout(grid)
             for c, t in enumerate(('Joint', 'Lower', 'Upper', 'Evidence')):
@@ -99,13 +102,23 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
             save_row.addWidget(self.rollback_button)
             layout.addLayout(save_row)
             self.entries = QListWidget(); self.entries.setAccessibleName('Calibration sources'); layout.addWidget(self.entries, 1)
-            self.message = QLabel(); self.message.setWordWrap(True); layout.addWidget(self.message)
+            self.message = QLabel(); self.message.setWordWrap(True); self.message.setAccessibleName('Discovery message')
+            layout.addWidget(self.message)
             self.timer = QTimer(self); self.timer.timeout.connect(self.refresh); self.timer.start(interval_ms)
             self.finished.connect(self.shutdown)
             self.refresh_entries()
             self.refresh()
 
         # -- actions ------------------------------------------------------
+        def notify(self, text, error=False):
+            self.message.setText(text)
+            self.message.setStyleSheet('color:#c62828;font-weight:bold' if error else '')
+
+        def set_editable(self, editable):
+            for box in self.joint_checks.values():
+                box.setEnabled(editable)
+            self.arm_text.setEnabled(editable); self.arm_button.setEnabled(editable)
+
         def _open(self):
             if self.session is None:
                 self.session = session_factory(role)
@@ -117,23 +130,28 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
             try:
                 self._open(); self.saved = None
                 joints = [n for n, b in self.joint_checks.items() if b.isChecked()]
+                if not joints:
+                    raise ValueError('Select at least one joint to probe.')
                 self.controller.arm(joints, acknowledge=self.arm_text.text().strip())
-                self.start_button.setEnabled(True); self.message.setText('Armed (expires in 60 s). Press Start discovery.')
+                self.arm_text.clear()
+                self.start_button.setEnabled(True); self.notify('Armed (expires in 60 s). Press Start discovery.')
             except Exception as exc:
-                self.message.setText(str(exc))
+                self.start_button.setEnabled(False)
+                self.notify(str(exc), True)
 
         def start(self):
             try:
                 self.start_button.setEnabled(False); self.save_button.setEnabled(False)
-                self.thread = self.controller.run_async(); self.message.clear()
+                self.thread = self.controller.run_async(); self.notify('')
+                self.set_editable(False)
             except Exception as exc:
-                self.message.setText(str(exc))
+                self.notify(str(exc), True)
 
         def emergency_stop(self):
             if self.controller:
                 ok = self.controller.emergency_stop()
-                self.message.setText('Emergency stop sent; torque released.' if ok else
-                                     'STOP UNCONFIRMED — cut motor power if the arm is still driven.')
+                self.notify('Emergency stop sent; torque released.' if ok else
+                            'STOP UNCONFIRMED — cut motor power if the arm is still driven.', not ok)
 
         def save(self):
             try:
@@ -148,10 +166,10 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
                 self.saved = store.save_auto(results, role=role, device_id=self.session.device_id, homings=self.session.homings,
                                              settings=self.controller.settings, base=base)
                 self.save_button.setEnabled(False)
-                self.message.setText(f'Saved {self.saved.name} (not active). Select it below and choose “Use selected calibration” to switch.')
+                self.notify(f'Saved {self.saved.name} (not active). Select it below and choose “Use selected calibration” to switch.')
                 self.refresh_entries()
             except Exception as exc:
-                self.message.setText(str(exc))
+                self.notify(str(exc), True)
 
         def selected_run(self):
             item = self.entries.currentItem()
@@ -162,17 +180,17 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
                 run = self.selected_run()
                 if run is None:
                     raise ValueError('Select a calibration first')
-                store.activate(run); self.message.setText('Activated ' + run.name + '. Reconnect the arm to use it.')
+                store.activate(run); self.notify('Activated ' + run.name + '. Reconnect the arm to use it.')
                 self.refresh_entries()
             except Exception as exc:
-                self.message.setText(str(exc))
+                self.notify(str(exc), True)
 
         def rollback(self):
             try:
                 run = store.rollback(role, self.session.device_id if self.session else self._device_hint())
-                self.message.setText('Rolled back to ' + run.name); self.refresh_entries()
+                self.notify('Rolled back to ' + run.name); self.refresh_entries()
             except Exception as exc:
-                self.message.setText(str(exc))
+                self.notify(str(exc), True)
 
         def _device_hint(self):
             active = store.active(role)
@@ -189,7 +207,9 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
         # -- readouts -----------------------------------------------------
         def refresh(self):
             if not self.controller:
-                self.limits_label.setText('Limits: speed ≤ 100 ticks/s · torque ≤ 30% · travel and effort ceilings enforced')
+                d = ProbeSettings()
+                self.limits_label.setText(f'Limits: speed {d.speed:.0f} ticks/s · torque cap {d.torque_limit}/1000 '
+                                          f'({d.torque_limit / 10:.0f}%) · travel ≤ {d.max_travel} ticks · effort ceilings enforced')
                 return
             s = self.controller.snapshot()
             lim = s['limits']
@@ -215,7 +235,8 @@ def build_discovery_dialog(config_path, session_factory, parent=None, role='foll
                 self.cells[n, 3].setText('—' if not r else f"{'/'.join(r['lower_reasons'] or [r['lower_bound']])} · {'/'.join(r['upper_reasons'] or [r['upper_bound']])}")
             self.save_button.setEnabled(s['state'] == 'done' and self.saved is None)
             if s['state'] in ('done', 'aborted', 'failed'):
-                self.arm_button.setEnabled(True)
+                self.set_editable(True)
+                self.start_button.setEnabled(False)
 
         def shutdown(self, *_):
             self.timer.stop()

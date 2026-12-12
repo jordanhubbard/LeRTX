@@ -8,10 +8,13 @@ from .accuracy import (AccuracyMonitor, CameraFrame, JOINTS, ManualClock, MockCa
                        MotorReading, SimPose, Thresholds, demo_truth, frame_to_mask)
 
 STATUS_STYLE = {
-    "ok": ("#2e7d32", "ACCURATE"), "degraded": ("#f9a825", "ONE SENSOR"),
-    "warning": ("#ef6c00", "DRIFT WARNING"), "critical": ("#c62828", "OUT OF SYNC"),
+    "ok": ("#2e7d32", "ACCURATE"), "degraded": ("#8a6d00", "ONE SENSOR"),
+    "warning": ("#b85400", "DRIFT WARNING"), "critical": ("#c62828", "OUT OF SYNC"),
     "no-data": ("#757575", "NO DATA"),
 }
+
+NO_DATA_HINT = ("No data yet. Connect the follower read-only in Hardware (with a saved calibration and joint binding), "
+                "load the twin, and enable the camera. Either sensor alone gives a reduced-confidence reading.")
 
 
 def indicator_text(snapshot):
@@ -118,7 +121,8 @@ def build_accuracy_dialog(feed, parent=None, on_status=None, interval_ms=250):
                           "It never sends motor commands." + (" SIMULATED sensors — no hardware is used." if feed.simulated else ""))
             note.setWordWrap(True); layout.addWidget(note)
             self.indicator = QLabel(); self.indicator.setAccessibleName("Accuracy status"); layout.addWidget(self.indicator)
-            self.summary = QLabel(); self.summary.setWordWrap(True); layout.addWidget(self.summary)
+            self.hint = QLabel(); self.hint.setWordWrap(True); self.hint.setAccessibleName("Accuracy hint"); layout.addWidget(self.hint)
+            self.summary = QLabel(); self.summary.setWordWrap(True); self.summary.setAccessibleName("Accuracy summary"); layout.addWidget(self.summary)
             grid = QGridLayout(); layout.addLayout(grid)
             for c, t in enumerate(("Joint", "Residual °", "Velocity res °/s")):
                 grid.addWidget(QLabel(t), 0, c)
@@ -127,9 +131,10 @@ def build_accuracy_dialog(feed, parent=None, on_status=None, interval_ms=250):
                 grid.addWidget(QLabel(name.replace("_", " ").title()), r, 0)
                 for c in (1, 2):
                     label = QLabel("—"); grid.addWidget(label, r, c); self.joint_labels[name, c] = label
-            self.camera_label = QLabel("Camera: —"); layout.addWidget(self.camera_label)
-            self.latency_label = QLabel("Latency: —"); layout.addWidget(self.latency_label)
+            self.camera_label = QLabel("Camera: —"); self.camera_label.setAccessibleName("Camera comparison"); layout.addWidget(self.camera_label)
+            self.latency_label = QLabel("Latency: —"); self.latency_label.setAccessibleName("Sensor latency"); layout.addWidget(self.latency_label)
             self.alert_list = QListWidget(); self.alert_list.setAccessibleName("Drift alerts"); layout.addWidget(self.alert_list, 1)
+            self.alert_list.setToolTip("Alerts clear automatically when the readings return within thresholds")
             self.freeze_motor = self.freeze_camera = None
             if feed.simulated:
                 self.freeze_motor = QCheckBox("Freeze simulated motor feedback"); layout.addWidget(self.freeze_motor)
@@ -162,6 +167,8 @@ def build_accuracy_dialog(feed, parent=None, on_status=None, interval_ms=250):
             self.alert_list.clear()
             for a in snap.alerts:
                 self.alert_list.addItem(f"[{a.severity.upper()}] {a.message}")
+            self.hint.setText(NO_DATA_HINT if snap.status == "no-data" and not self.feed.simulated else "")
+            self.hint.setVisible(bool(self.hint.text()))
             self.state = dict(status=snap.status, score=snap.score, alerts=[a.code for a in snap.alerts], indicator=text)
             if on_status:
                 on_status(color, text, snap)
