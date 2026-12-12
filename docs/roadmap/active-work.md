@@ -1794,6 +1794,7 @@ queue item or let `docs/roadmap/` become a plan archive.
 - **Depends on:** none
 - **Implementation:**
   - [x] Review the repository and record staffing, architecture and risk plan (task `01a26919-d7ed-7bca-9cf3-911ec82e2464`).
+  - [x] Refresh non-frozen dependencies and document held vendor pins ([dependency refresh](dependency-refresh.md), task `01a26919-d922-7ff5-a6d4-017b2120bf10`).
   - [ ] Complete the five follow-on tasks through the plan's gates G2–G9.
 - **Evidence:**
   - [ ] Platform matrix in the plan executed with each cell recorded as pass, fail-with-issue or not-run-with-reason.
