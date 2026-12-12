@@ -560,6 +560,9 @@ def build_main_window(
                 if not dock.objectName():dock.setObjectName(dock.windowTitle().replace(' ','').lower())
                 view.addAction(dock.toggleViewAction())
             view.addAction(actions['Frame Selection'])
+            monitor_menu=self.menuBar().addMenu('&Monitor')
+            monitor_menu.addAction('Physical vs simulation accuracy…',lambda:self.open_accuracy(False))
+            monitor_menu.addAction('Accuracy monitor (simulated sensors)…',lambda:self.open_accuracy(True))
             help_menu=self.menuBar().addMenu('&Help')
             help_menu.addAction('Getting started',self._show_help)
             help_menu.addAction('Open application logs',self._open_logs)
@@ -1110,6 +1113,21 @@ def build_main_window(
             self._hardware_windows[role]=panel
             panel.show()
             return True
+
+        def open_accuracy(self,simulated=False):
+            """Read-only accuracy monitor; the simulated variant never touches devices."""
+            from .accuracy_ui import MockFeed,LiveFeed,build_accuracy_dialog
+            attr='_accuracy_mock' if simulated else '_accuracy_live'
+            panel=getattr(self,attr,None)
+            if panel is None or not panel.isVisible():
+                if not hasattr(self,'accuracy_indicator'):
+                    self.accuracy_indicator=QLabel('Twin accuracy —');self.statusBar().addPermanentWidget(self.accuracy_indicator)
+                def show(color,text,snapshot):
+                    self.accuracy_indicator.setText(text);self.accuracy_indicator.setStyleSheet('color:'+color)
+                panel=build_accuracy_dialog(MockFeed() if simulated else LiveFeed(self),self,show)
+                setattr(self,attr,panel)
+            panel.show();panel.raise_();panel.activateWindow()
+            return panel
 
         def open_robot_session(self,checked=False,*,session_assignments=None):
             panel=getattr(self,'_robot_session_window',None)

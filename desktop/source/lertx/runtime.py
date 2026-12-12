@@ -246,6 +246,13 @@ class SceneWorker(NativeWorker):
             measured=self.physics.robot_positions().get(role), captured_at=captured_at,
             applied_at=time.monotonic())
 
+    def expected_pose(self, role):
+        """Read-only: the twin's commanded joint targets (radians) for accuracy monitoring."""
+        import time
+        if self.physics is None or role not in getattr(self.physics, 'targets', {}):
+            return None
+        return dict(pose=dict(self.physics.targets[role]), at=time.monotonic())
+
     def release_hardware(self, role):
         self._hardware_roles.discard(role)
         if hasattr(self,'_setup_roles'):self._setup_roles.discard(role)
