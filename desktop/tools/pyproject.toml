@@ -3,10 +3,10 @@ name = "lertx-asset-tools"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "urdf-usd-converter==0.4.0",
-  "usd-exchange==3.1.0",
-  "numpy==2.5.5",
-  "scipy==1.18.1",
-  "PyYAML==6.0.4",
-  "usd-validation-nvidia==1.24.0",
+  "urdf-usd-converter==0.3.4",
+  "usd-exchange==3.0.1",
+  "numpy==2.4.6",
+  "scipy==1.17.1",
+  "PyYAML==6.0.3",
+  "usd-validation-nvidia==1.22.0",
 ]

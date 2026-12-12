@@ -9,6 +9,11 @@
   as a separate run tagged `auto-discovered` in `provenance.json`; they never replace a
   manual calibration until explicitly activated, and activation can be rolled back.
   Guided runs now record `manual-guided` provenance.
+- Match native qualification child CPU affinity to its CPU budget, preventing
+  SDK thread pools from sizing themselves for every host CPU.
+
+- Show framework verification details in CI when a gate fails, preserving the
+  original failure status and acceptance requirements.
 
 - Speed up the macOS Metal viewport by drawing indexed robot meshes, caching
   authored transforms, and reading back from a private render target. Opening
