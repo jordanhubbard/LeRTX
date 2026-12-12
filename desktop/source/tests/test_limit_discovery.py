@@ -330,7 +330,7 @@ class LimitDiscoveryTests(unittest.TestCase):
             expected = (0, 4095) if n == 'wrist_roll' else results[n].range  # continuous joint, as in the guided flow
             assert (cal.values[n]['range_min'], cal.values[n]['range_max']) == expected
             assert cal.values[n]['id'] == i
-        prov = json.loads((run / 'provenance.json').read_text())
+        prov = json.loads((run / 'provenance.json').read_text(encoding='utf-8'))
         assert prov['method'] == AUTO and prov['calibration_id'] == cal.identity and prov['role'] == 'follower'
         assert prov['settings']['torque_limit'] == settings.torque_limit
         assert prov['joints']['elbow_flex']['lower_evidence'] and prov['binding_status'] == 'ok'
@@ -345,7 +345,7 @@ class LimitDiscoveryTests(unittest.TestCase):
             build_calibration(results, HOMINGS)
         _, base = manual_run(store)
         run = store.save_auto(results, role='follower', device_id='dev1', homings=HOMINGS, settings=settings, base=base)
-        prov = json.loads((run / 'provenance.json').read_text())
+        prov = json.loads((run / 'provenance.json').read_text(encoding='utf-8'))
         assert 'gripper' in prov['carried_over'] and 'elbow_flex' not in prov['carried_over']
         cal = Calibration.load(run / 'calibration.json')
         assert cal.values['gripper'] == base.values['gripper']
@@ -362,7 +362,8 @@ class LimitDiscoveryTests(unittest.TestCase):
         methods = {e.run.name: e.method for e in store.entries('follower', 'dev1')}
         assert methods == {manual.name: MANUAL, auto.name: AUTO}
         assert store.active('follower', 'dev1').run == manual
-        assert (manual / 'calibration.json').read_bytes() == json.dumps(manual_cal.values, indent=2).encode()
+        # Parse rather than compare raw bytes: write_text uses CRLF on Windows.
+        assert json.loads((manual / 'calibration.json').read_text(encoding='utf-8')) == manual_cal.values
 
     def test_explicit_activation_switches_loader_and_rolls_back(self):
         store = CalibrationStore(self.tmp_path / 'calibration', now=lambda: 3000.)
@@ -397,7 +398,7 @@ class LimitDiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'binding'):
             store.activate(auto)
         prov['calibration_id'] = '0' * 64
-        (auto / 'provenance.json').write_text(json.dumps(prov))
+        (auto / 'provenance.json').write_text(json.dumps(prov), encoding='utf-8', newline='\n')
         assert store.entries() == []
         with self.assertRaisesRegex(ValueError, 'match'):
             store.activate(auto)
@@ -414,7 +415,7 @@ class LimitDiscoveryTests(unittest.TestCase):
         if snap['state'] != 'done':
             self.skipTest('range collapsed under margin: ' + snap['error'])
         run = store.save_auto(c.result(), role='follower', device_id='dev1', homings=HOMINGS, settings=c.settings)
-        prov = json.loads((run / 'provenance.json').read_text())
+        prov = json.loads((run / 'provenance.json').read_text(encoding='utf-8'))
         assert prov['binding_status'].startswith('unavailable') and not (run / 'binding.json').exists()
 
     def test_bus_adapter_uses_only_bounded_register_writes(self):
