@@ -4,7 +4,7 @@
 - **Owning queue item:** [VTEAM-001](active-work.md#vteam-001-staff-and-sequence-the-autonomous-engineering-initiative)
 - **Completion / archival evidence:** pending while VTEAM-001 remains open; the open items in section 5 need RTX hardware or an upstream publication
 - **Task:** `01a26919-ddbe-7329-b1e1-6fbc3ab64e09` (initiative task 6 of 6)
-- **Branch:** `vteam/lertx-autonomous`, verified at commit `5f86973` (the head before this report)
+- **Branch:** `vteam/lertx-autonomous`. Task 6 verified commit `5f86973`; task 9 (`01a26b6c-a6b4-78ca-a0c0-d2924e6c631b`) re-verified HEAD `77dd97f` after the security audit and UI polish (section 6)
 - **Authority:** subordinate to `PROJECT.md` and [active work](active-work.md). Records
   observations only; it changes no requirement or safety gate.
 
@@ -21,7 +21,7 @@ are documented rather than hidden (section 5). Nothing below is a fabricated pas
 | 1 | macOS arm64 (Python 3.11.16, `/tmp/lertx-venv`, darwin-arm64 lock) | `cd desktop/source && QT_QPA_PLATFORM=offscreen /tmp/lertx-venv/bin/python -m pytest -q -p no:cacheprovider` | **405 passed**, 71 subtests, 112 s |
 | 2 | macOS arm64 | `/tmp/lertx-venv/bin/python -m pytest -q -p no:cacheprovider verification/test_desktop_manage.py verification/test_robot_asset_wheel.py` | **21 passed, 2 skipped** |
 | 3 | macOS arm64 | `litai project validate` | `ok: true`, no errors or warnings |
-| 4 | macOS arm64 | `litai verify` | `ok: true` (litai 1.4.0) |
+| 4 | macOS arm64 | `litai verify` | **`ok: false`**: gates authority and locks pass; the `receipt` gate fails with `project.test_receipt_stale` (see finding 5). The earlier `ok: true` entry here was incorrect: re-checking `c73a9a8` and `5f86973` shows the failure predates this initiative's later commits |
 | 5 | macOS arm64 | `python3 verification/release_check.py --package-only` | passed; the zip is reproducible, and `dist/LeRTX-1.3.0.zip` and its `.sha256` were produced |
 | 6 | macOS arm64 | `python3 -m compileall -q desktop/source/lertx desktop/manage.py` | clean |
 | 7 | macOS arm64 | PowerShell parse of `run.ps1`, `desktop/packaging/windows/bootstrap.ps1` and `skills/agent/detect-before-install/scripts/bootstrap.ps1` (`pwsh`, `Parser::ParseFile`) | 0 parse errors in each |
@@ -75,5 +75,30 @@ passed on Linux.
 | Windows x86-64 | Not run: no host. Lock pins and PowerShell script parsing checked only. |
 | macOS x86-64 | Not run: no host. Lock pins checked only. |
 
+5. **`litai verify` receipt gate is stale.** `verification/current.json` does not bind the
+   current project authority revision (`project.test_receipt_stale`). Refreshing it needs a
+   finalized candidate carrying the policy's required evidence kinds (workspace admission,
+   resolved SBOM, security scan, acceptance and observation results, and so on) from a
+   qualified run; none can be produced honestly here, so the receipt was not hand-edited.
+   `litai project validate` is clean.
+
 Open items: refresh native qualification on RTX hardware (finding 1); pin litai 1.4.0 in CI
 once published (finding 2); run the suite on Linux ARM64 and Windows.
+
+## 6. Task 9 regression pass (HEAD `77dd97f`)
+
+Host: macOS arm64, Python 3.11.16 (`/tmp/lertx-venv`), litai 1.4.0. No source defect was
+found, so no source change was made.
+
+| Check | Result |
+|-------|--------|
+| `cd desktop/source && QT_QPA_PLATFORM=offscreen /tmp/lertx-venv/bin/python -m pytest -q -p no:cacheprovider` | **426 passed**, 71 subtests, 118 s |
+| `pytest verification/test_desktop_manage.py verification/test_robot_asset_wheel.py` | **21 passed, 2 skipped**, 116 subtests |
+| `litai project validate` | `ok: true` |
+| `litai verify` | **fails** on the `receipt` gate only (finding 5); authority and locks pass, two gates skipped |
+| `python3 verification/release_check.py --package-only` | passed; `dist/LeRTX-prototype.zip` produced |
+| `python3 -m compileall -q desktop/source/lertx desktop/manage.py` | clean |
+
+Not re-run in task 9: Linux x86-64 (last result 392 passed, 13 GPU-only failures, at
+`5f86973`; 34 newer tests are unverified there). Linux ARM64, Windows x86-64, macOS x86-64
+and RTX Linux/Windows hardware remain not run; nothing is claimed for them.
