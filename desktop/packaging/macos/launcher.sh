@@ -53,9 +53,12 @@ find_python() {
 
     BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     BUNDLE_SOURCE="$BUNDLE_DIR/Resources/app"
-    if [ ! -d "$REPO_DIR" ]; then
+    # Re-stage when the bundle version changes so an upgraded app never keeps
+    # running the previous release's staged source.
+    if [ ! -d "$REPO_DIR" ] || ! cmp -s "$BUNDLE_SOURCE/VERSION" "$REPO_DIR/VERSION"; then
         echo "Staging bundled application into $REPO_DIR"
         mkdir -p "$APP_SUPPORT"
+        rm -rf "$REPO_DIR"
         cp -R "$BUNDLE_SOURCE" "$REPO_DIR"
     fi
 

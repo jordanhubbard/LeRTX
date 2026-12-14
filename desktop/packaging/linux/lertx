@@ -1,0 +1,45 @@
+#!/bin/sh
+# /usr/bin/lertx - Linux launcher installed by the LeRTX .deb package.
+#
+# The package installs read-only application source under /usr/lib/lertx.
+# manage.py keeps its isolated .venv next to the checkout, so this launcher
+# stages the bundled source into a per-user, per-version writable directory
+# and runs the same tested manage.py setup/run flow as a source checkout.
+set -eu
+
+BUNDLE=/usr/lib/lertx
+VERSION="$(cat "$BUNDLE/VERSION")"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+CHECKOUT="$DATA_HOME/lertx/$VERSION"
+
+find_python() {
+    for candidate in python3.11 python3.12 python3; do
+        if command -v "$candidate" >/dev/null 2>&1 &&
+           "$candidate" -c 'import sys; sys.exit(sys.version_info[:2] not in ((3, 11), (3, 12)))' 2>/dev/null; then
+            command -v "$candidate"
+            return 0
+        fi
+    done
+    command -v uv >/dev/null 2>&1 && command -v python3 && return 0
+    return 1
+}
+
+if [ ! -f "$CHECKOUT/desktop/manage.py" ]; then
+    echo "Staging LeRTX $VERSION into $CHECKOUT"
+    rm -rf "$CHECKOUT.partial"
+    mkdir -p "$CHECKOUT.partial"
+    cp -R "$BUNDLE/." "$CHECKOUT.partial/"
+    rm -rf "$CHECKOUT"
+    mv "$CHECKOUT.partial" "$CHECKOUT"
+fi
+
+PYTHON_BIN="$(find_python)" || {
+    echo "LeRTX needs Python 3.11 or 3.12 (or uv). Install python3.11 and retry." >&2
+    exit 1
+}
+
+cd "$CHECKOUT"
+if [ "$#" -eq 0 ]; then
+    set -- run
+fi
+exec "$PYTHON_BIN" desktop/manage.py "$@"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LeRTX
+Comment=Robot digital-twin workspace
+Exec=/usr/bin/lertx run
+Terminal=false
+Categories=Graphics;Science;
+StartupWMClass=LeRTX

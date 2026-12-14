@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Publish per-platform release deliverables with
+  `desktop/packaging/build_release.py`: Linux amd64/arm64 `.deb` packages and
+  tarballs, a macOS `LeRTX.app` ZIP, a Windows NSIS installer and the portable
+  bundle, plus `SHA256SUMS`. The macOS launcher now re-stages its source when the
+  app version changes instead of running a previous release's checkout.
+
 - Add automatic joint-limit discovery (Calibration menu) as an alternative to the
   guided calibration wizard. It probes each joint slowly under a bounded torque limit
   using only servo feedback (stall, velocity drop, load/current), backs off a safety

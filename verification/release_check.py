@@ -71,6 +71,7 @@ def check(verify_authority=False):
         run(sys.executable, "-m", "pytest", str(module), "-q")
     run(sys.executable, "-m", "pytest", "verification/test_robot_asset_wheel.py", "-q")
     package()
+    run(sys.executable, "-B", "verification/test_release_packages.py")
 
 
 def package():

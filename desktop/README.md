@@ -132,6 +132,29 @@ This source/setup bundle downloads pinned SDKs during setup and contains no
 credentials, native SDK binaries or private worker configuration. It is a
 development prototype bundle, not a formally admitted release.
 
+### Release deliverables for every platform
+
+`python3 desktop/packaging/build_release.py` builds all per-platform release
+artifacts from one Linux (or macOS) host into `dist/release/`, each derived from
+the same curated `manage.py package` bundle and carrying only its own lock:
+
+| File | Platform | Install |
+| --- | --- | --- |
+| `lertx_<v>_amd64.deb`, `lertx_<v>_arm64.deb` | Linux x86-64 / ARM64 | `sudo apt install ./lertx_<v>_<arch>.deb`, then `lertx` (or the LeRTX menu entry) |
+| `LeRTX-<v>-linux-<machine>.tar.gz` | Linux x86-64 / ARM64 | extract, `make run` |
+| `LeRTX-<v>-macos.app.zip` | macOS 11+ arm64 / x86-64 | unzip, move `LeRTX.app` to Applications, open |
+| `LeRTX-Setup-<v>.exe` | Windows 11 x86-64 | run the per-user NSIS installer |
+| `LeRTX-<v>-portable.zip` | any | extract, `python desktop/manage.py run` |
+
+It also writes `SHA256SUMS` and `vteam-release.json`. The Windows installer
+needs NSIS 3 (`sudo apt install nsis`; `--skip-windows` omits it) and mirrors
+`LeRTX.iss` via `desktop/packaging/windows/LeRTX.nsi`. The Linux `lertx`
+launcher stages the read-only `/usr/lib/lertx` source into
+`~/.local/share/lertx/<version>` and runs `manage.py` there (`lertx doctor`,
+`lertx test`, ...). The `.deb`, tarball and app ZIP are byte-reproducible;
+`python3 -B verification/test_release_packages.py` checks all of them. These
+artifacts are unsigned; macOS Gatekeeper requires right-click > Open on first launch.
+
 Installation preflight and platform eligibility are not application acceptance;
 the current cross-platform qualification remains tracked in PORT-001.
 
