@@ -1,4 +1,6 @@
+# literate-ai:project-entrypoint begin
 interface:
   display_name: "Literate AI"
-  short_description: "Build software from exact specifications"
-  default_prompt: "Use $literate-ai to plan and implement this Component from its exact specifications, Flavors, and skills."
+  short_description: "Project onboarding"
+  default_prompt: "Read litai/SKILL.md and use $literate-ai for this project."
+# literate-ai:project-entrypoint end

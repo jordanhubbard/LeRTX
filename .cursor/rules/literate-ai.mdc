@@ -1,6 +1,8 @@
 ---
-description: Follow the canonical Literate AI project workflow
+description: Project onboarding
 alwaysApply: true
 ---
 
-Read and follow `../../SKILL.md` before changing a Literate AI framework or project.
+<!-- literate-ai:project-entrypoint -->
+Read and follow [project authority](../../litai/SKILL.md).
+<!-- /literate-ai:project-entrypoint -->

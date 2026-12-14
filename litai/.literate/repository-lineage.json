@@ -1,0 +1,41 @@
+{
+  "schema": "urn:literate-ai:schema:v1:repository-lineage",
+  "selection": {
+    "schema": "urn:literate-ai:schema:v1:repository-parent-selection",
+    "mode": "inherit",
+    "parents": [
+      {
+        "schema": "urn:literate-ai:schema:v1:repository-parent-reference",
+        "repository_url": "https://github.com/jordanhubbard/literate-ai.git",
+        "requested_revision": "release/1.5.x"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "schema": "urn:literate-ai:schema:v1:repository-lineage-node",
+      "project_id": "literate-ai",
+      "project_identity": {
+        "schema": "urn:literate-ai:schema:v1:content-identity",
+        "algorithm": "sha256",
+        "digest": "a6c8fdc29a4e23ed34f4eabc5303f6ac6a24c3b92ae406c354e4e0484d66b61a"
+      },
+      "repository_url": "https://github.com/jordanhubbard/literate-ai.git",
+      "requested_revision": "release/1.5.x",
+      "resolved_revision": "c5bb6abe16413b7505a05b4325ae743b18da81c3",
+      "parent_selection": {
+        "schema": "urn:literate-ai:schema:v1:repository-parent-selection",
+        "mode": "root",
+        "parents": []
+      },
+      "parents": []
+    }
+  ],
+  "selected_parents": [
+    {
+      "schema": "urn:literate-ai:schema:v1:content-identity",
+      "algorithm": "sha256",
+      "digest": "a58460cdc756d1362d15d9f0db24940fef642d8b0800733565ad352e1fd7e965"
+    }
+  ]
+}
