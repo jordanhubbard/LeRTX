@@ -18,6 +18,7 @@ platform's hash-locked dependencies. Writes SHA256SUMS and vteam-release.json
 next to the outputs.
 
 Usage: python3 desktop/packaging/build_release.py [--out DIR] [--skip-windows]
+       [--platform linux --arch amd64] [--channel NAME]
 """
 from __future__ import annotations
 
@@ -223,7 +224,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "release")
     parser.add_argument("--skip-windows", action="store_true", help="omit the NSIS installer")
+    parser.add_argument("--platform", choices=("all", "linux", "darwin", "windows"), default="all",
+                        help="build only this platform's native deliverables (omits the portable zip)")
+    parser.add_argument("--arch", choices=("all", *LINUX_ARCHES), default="all",
+                        help="with --platform linux, build only this architecture")
+    parser.add_argument("--channel", default="prerelease", help="channel recorded in vteam-release.json")
     args = parser.parse_args()
+    if args.arch != "all" and args.platform != "linux":
+        parser.error("--arch applies only to --platform linux")
+    wants = lambda plat: args.platform in ("all", plat)
     ver = version()
     out = args.out.resolve()
     if out.exists():
@@ -235,25 +244,32 @@ def main():
         bundle = portable_zip()
         stage = extract(bundle, work / "stage")
         portable = out / f"LeRTX-{ver}-portable.zip"
-        shutil.copy2(bundle, portable)
-        artifacts.append((portable, "any", "any", "archive", "Portable source bundle; run `python desktop/manage.py run` (or run.ps1 on Windows)."))
-        for arch in LINUX_ARCHES:
+        if args.platform == "all":
+            shutil.copy2(bundle, portable)
+            artifacts.append((portable, "any", "any", "package", "Portable source bundle; run `python desktop/manage.py run` (or run.ps1 on Windows)."))
+        for arch in LINUX_ARCHES if wants("linux") else ():
+            if args.arch not in ("all", arch):
+                continue
             machine = LINUX_ARCHES[arch][1]
-            artifacts.append((build_deb(stage, ver, arch, out), "linux", arch, "deb",
+            artifacts.append((build_deb(stage, ver, arch, out), "linux", arch, "package",
                               f"Debian/Ubuntu package for Linux {machine}; install, then run `lertx`."))
-            artifacts.append((build_linux_tarball(stage, ver, arch, out), "linux", arch, "archive",
+            artifacts.append((build_linux_tarball(stage, ver, arch, out), "linux", arch, "package",
                               f"Relocatable Linux {machine} bundle; extract and run `make run`."))
-        artifacts.append((build_macos_app_zip(stage, ver, out), "darwin", "arm64,x86_64", "app",
-                          "LeRTX.app for macOS 11+ (Apple silicon and Intel, Metal renderer)."))
-        if not args.skip_windows:
+        if wants("darwin"):
+            artifacts.append((build_macos_app_zip(stage, ver, out), "darwin", "arm64,x86_64", "binary",
+                              "LeRTX.app for macOS 11+ (Apple silicon and Intel, Metal renderer)."))
+        if wants("windows") and not args.skip_windows:
             artifacts.append((build_windows_installer(stage, ver, out, work), "windows", "amd64", "installer",
                               "Per-user Windows 11 x86-64 installer; requires an NVIDIA RTX GPU."))
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p, *_ in artifacts)
     (out / "SHA256SUMS").write_text(sums, encoding="utf-8")
     (out / "vteam-release.json").write_text(json.dumps({
-        "channel": "prerelease", "version": ver,
-        "summary": f"LeRTX {ver} release deliverables for Linux x86-64/ARM64, macOS arm64/x86-64 and Windows x86-64",
-        "artifacts": [{"file": p.name, "platform": plat, "arch": arch, "kind": kind, "summary": summary,
+        "channel": args.channel, "version": ver,
+        "summary": (f"LeRTX {ver} release deliverables for Linux x86-64/ARM64, macOS arm64/x86-64 and Windows x86-64"
+                    if args.platform == "all" else
+                    f"LeRTX {ver} native release deliverables for {args.platform}/{args.arch}"),
+        "artifacts": [{"file": p.name, "channel": args.channel, "platform": plat, "arch": arch,
+                       "kind": kind, "summary": summary,
                        "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}
                       for p, plat, arch, kind, summary in artifacts],
     }, indent=2) + "\n", encoding="utf-8")

@@ -148,7 +148,11 @@ the same curated `manage.py package` bundle and carrying only its own lock:
 
 It also writes `SHA256SUMS` and `vteam-release.json`. The Windows installer
 needs NSIS 3 (`sudo apt install nsis`; `--skip-windows` omits it) and mirrors
-`LeRTX.iss` via `desktop/packaging/windows/LeRTX.nsi`. The Linux `lertx`
+`LeRTX.iss` via `desktop/packaging/windows/LeRTX.nsi`. A per-platform runner
+can build only its own natives, e.g. `--platform linux --arch amd64 --channel
+developers` writes just the amd64 `.deb` and tarball (no portable ZIP) with a
+matching `vteam-release.json`; artifact kinds are `installer`, `binary` or
+`package`. The Linux `lertx`
 launcher stages the read-only `/usr/lib/lertx` source into
 `~/.local/share/lertx/<version>` and runs `manage.py` there (`lertx doctor`,
 `lertx test`, ...). The `.deb`, tarball and app ZIP are byte-reproducible;

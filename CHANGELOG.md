@@ -7,6 +7,8 @@
   tarballs, a macOS `LeRTX.app` ZIP, a Windows NSIS installer and the portable
   bundle, plus `SHA256SUMS`. The macOS launcher now re-stages its source when the
   app version changes instead of running a previous release's checkout.
+  `--platform`/`--arch`/`--channel` build a single platform's deliverables
+  (e.g. linux/amd64 for the `developers` channel).
 
 - Add automatic joint-limit discovery (Calibration menu) as an alternative to the
   guided calibration wizard. It probes each joint slowly under a bounded torque limit

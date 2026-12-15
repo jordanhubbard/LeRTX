@@ -78,6 +78,7 @@ def main():
             path = out / artifact["file"]
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             assert digest == artifact["sha256"] == sums[path.name], path.name
+        assert all(a["kind"] in {"installer", "binary", "package"} for a in release["artifacts"]), release
         platforms = {(a["platform"], a["arch"]) for a in release["artifacts"]}
         assert {("linux", "amd64"), ("linux", "arm64"), ("darwin", "arm64,x86_64"), ("any", "any")} <= platforms
 
@@ -119,6 +120,22 @@ def main():
                    build_release.build_macos_app_zip(stage, ver, again)]
         for path in rebuilt:
             assert path.read_bytes() == (out / path.name).read_bytes(), f"{path.name} is not reproducible"
+
+        # A single-platform build (one CI runner per platform) ships only that platform's natives.
+        single = Path(temporary) / "linux-amd64"
+        subprocess.run([sys.executable, "-B", str(ROOT / "desktop/packaging/build_release.py"), "--out", str(single),
+                        "--platform", "linux", "--arch", "amd64", "--channel", "developers"],
+                       check=True, stdout=subprocess.DEVNULL)
+        only = json.loads((single / "vteam-release.json").read_text(encoding="utf-8"))
+        assert only["channel"] == "developers"
+        assert sorted(a["file"] for a in only["artifacts"]) == sorted(
+            [f"LeRTX-{ver}-linux-x86_64.tar.gz", f"lertx_{ver}_amd64.deb"]), only
+        assert all((a["channel"], a["platform"], a["arch"], a["kind"]) == ("developers", "linux", "amd64", "package")
+                   for a in only["artifacts"]), only
+        assert sorted(p.name for p in single.iterdir()) == sorted(
+            [a["file"] for a in only["artifacts"]] + ["SHA256SUMS", "vteam-release.json"])
+        for artifact in only["artifacts"]:
+            assert (single / artifact["file"]).read_bytes() == (out / artifact["file"]).read_bytes(), artifact["file"]
     print(f"release packages for LeRTX {ver}: ok ({len(release['artifacts'])} artifacts)")
 
 
