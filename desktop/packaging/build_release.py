@@ -10,6 +10,8 @@ same reviewed file set:
   lertx_<v>_arm64.deb              Linux ARM64 (Ubuntu/Debian)
   LeRTX-<v>-linux-<arch>.tar.gz    Linux x86-64 / ARM64 relocatable archive
   LeRTX-<v>-macos.app.zip          macOS 11+ (arm64 and x86-64, Metal)
+  LeRTX-<v>-macos-arm64.app.zip    macOS 11+ Apple silicon only (--platform darwin --arch arm64)
+  LeRTX-<v>-macos-arm64.dmg        same app as a drag-to-Applications disk image (macOS hosts, hdiutil)
   LeRTX-Setup-<v>.exe              Windows 11 x86-64 per-user installer (NSIS)
 
 The application itself is Python source; each installer stages it into a
@@ -18,7 +20,7 @@ platform's hash-locked dependencies. Writes SHA256SUMS and vteam-release.json
 next to the outputs.
 
 Usage: python3 desktop/packaging/build_release.py [--out DIR] [--skip-windows]
-       [--platform linux --arch amd64] [--channel NAME]
+       [--platform linux|darwin --arch amd64|arm64] [--channel NAME]
 """
 from __future__ import annotations
 
@@ -40,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = ROOT / "desktop" / "packaging"
 EPOCH = 1767225600  # 2026-01-01T00:00:00Z, matching manage.py package entries.
 LINUX_ARCHES = {"amd64": ("linux-x86_64", "x86_64"), "arm64": ("linux-arm64", "aarch64")}
+DARWIN_ARCHES = {"amd64": ("darwin-x86_64", "x86_64"), "arm64": ("darwin-arm64", "arm64")}
 
 
 def version():
@@ -182,9 +185,15 @@ def zip_entry(archive, name, data, mode):
     archive.writestr(info, data)
 
 
-def build_macos_app_zip(stage, ver, out):
-    """Same LeRTX.app layout as macos/build.sh, assembled without macOS tools."""
-    target = out / f"LeRTX-{ver}-macos.app.zip"
+def build_macos_app_zip(stage, ver, out, arch=None):
+    """Same LeRTX.app layout as macos/build.sh, assembled without macOS tools.
+
+    With ``arch`` (a DARWIN_ARCHES key) the bundle carries only that
+    architecture's lock and is named for it; otherwise it is universal.
+    """
+    lock_prefix = f"desktop/locks/{DARWIN_ARCHES[arch][0]}." if arch else "desktop/locks/darwin-"
+    suffix = f"-{DARWIN_ARCHES[arch][1]}" if arch else ""
+    target = out / f"LeRTX-{ver}-macos{suffix}.app.zip"
     plist = (PACKAGING / "macos/Info.plist.in").read_text(encoding="utf-8").replace("__VERSION__", ver)
     entries = [
         ("LeRTX.app/Contents/Info.plist", plist.encode(), 0o644),
@@ -193,12 +202,28 @@ def build_macos_app_zip(stage, ver, out):
     ]
     for path in tree_files(stage):
         relative = path.relative_to(stage).as_posix()
-        if relative.startswith("desktop/locks/") and not relative.startswith("desktop/locks/darwin-"):
+        if relative.startswith("desktop/locks/") and not relative.startswith(lock_prefix):
             continue
         entries.append((f"LeRTX.app/Contents/Resources/app/{relative}", path.read_bytes(), 0o644))
     with zipfile.ZipFile(target, "w") as archive:
         for name, data, mode in sorted(entries):
             zip_entry(archive, name, data, mode)
+    return target
+
+
+def build_macos_dmg(app_zip, ver, arch, out, work):
+    """Wrap an app zip in a compressed drag-to-Applications disk image (needs macOS hdiutil)."""
+    hdiutil = shutil.which("hdiutil")
+    if not hdiutil:
+        raise RuntimeError("hdiutil (macOS) is required for the .dmg; build on a Mac or omit it")
+    root = work / f"dmg-{arch}"
+    root.mkdir()
+    # ditto keeps the launcher's executable bit and the bundle layout intact.
+    subprocess.run(["ditto", "-x", "-k", str(app_zip), str(root)], check=True)
+    (root / "Applications").symlink_to("/Applications")
+    target = out / f"LeRTX-{ver}-macos-{DARWIN_ARCHES[arch][1]}.dmg"
+    subprocess.run([hdiutil, "create", "-quiet", "-volname", f"LeRTX {ver}", "-srcfolder", str(root),
+                    "-fs", "HFS+", "-format", "UDZO", "-ov", str(target)], check=True)
     return target
 
 
@@ -227,11 +252,13 @@ def main():
     parser.add_argument("--platform", choices=("all", "linux", "darwin", "windows"), default="all",
                         help="build only this platform's native deliverables (omits the portable zip)")
     parser.add_argument("--arch", choices=("all", *LINUX_ARCHES), default="all",
-                        help="with --platform linux, build only this architecture")
+                        help="with --platform linux or darwin, build only this architecture")
+    parser.add_argument("--no-dmg", action="store_true",
+                        help="with --platform darwin --arch, skip the .dmg (it needs macOS hdiutil)")
     parser.add_argument("--channel", default="prerelease", help="channel recorded in vteam-release.json")
     args = parser.parse_args()
-    if args.arch != "all" and args.platform != "linux":
-        parser.error("--arch applies only to --platform linux")
+    if args.arch != "all" and args.platform not in ("linux", "darwin"):
+        parser.error("--arch applies only to --platform linux or darwin")
     wants = lambda plat: args.platform in ("all", plat)
     ver = version()
     out = args.out.resolve()
@@ -255,7 +282,15 @@ def main():
                               f"Debian/Ubuntu package for Linux {machine}; install, then run `lertx`."))
             artifacts.append((build_linux_tarball(stage, ver, arch, out), "linux", arch, "package",
                               f"Relocatable Linux {machine} bundle; extract and run `make run`."))
-        if wants("darwin"):
+        if wants("darwin") and args.arch != "all":
+            machine = DARWIN_ARCHES[args.arch][1]
+            app_zip = build_macos_app_zip(stage, ver, out, args.arch)
+            artifacts.append((app_zip, "macos", args.arch, "binary",
+                              f"LeRTX.app for macOS 11+ on {machine} (Metal renderer); unzip and open."))
+            if not args.no_dmg:
+                artifacts.append((build_macos_dmg(app_zip, ver, args.arch, out, work), "macos", args.arch,
+                                  "installer", f"macOS {machine} disk image; drag LeRTX.app to Applications."))
+        elif wants("darwin"):
             artifacts.append((build_macos_app_zip(stage, ver, out), "darwin", "arm64,x86_64", "binary",
                               "LeRTX.app for macOS 11+ (Apple silicon and Intel, Metal renderer)."))
         if wants("windows") and not args.skip_windows:
@@ -263,11 +298,13 @@ def main():
                               "Per-user Windows 11 x86-64 installer; requires an NVIDIA RTX GPU."))
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p, *_ in artifacts)
     (out / "SHA256SUMS").write_text(sums, encoding="utf-8")
+    single = {} if args.platform == "all" or args.arch == "all" else {
+        "platform": "macos" if args.platform == "darwin" else args.platform, "arch": args.arch}
     (out / "vteam-release.json").write_text(json.dumps({
-        "channel": args.channel, "version": ver,
+        "channel": args.channel, "version": ver, **single,
         "summary": (f"LeRTX {ver} release deliverables for Linux x86-64/ARM64, macOS arm64/x86-64 and Windows x86-64"
                     if args.platform == "all" else
-                    f"LeRTX {ver} native release deliverables for {args.platform}/{args.arch}"),
+                    f"LeRTX {ver} native release deliverables for {single.get('platform', args.platform)}/{args.arch}"),
         "artifacts": [{"file": p.name, "channel": args.channel, "platform": plat, "arch": arch,
                        "kind": kind, "summary": summary,
                        "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}

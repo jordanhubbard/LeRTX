@@ -136,6 +136,29 @@ def main():
             [a["file"] for a in only["artifacts"]] + ["SHA256SUMS", "vteam-release.json"])
         for artifact in only["artifacts"]:
             assert (single / artifact["file"]).read_bytes() == (out / artifact["file"]).read_bytes(), artifact["file"]
+
+        # A single-architecture macOS build ships an arm64-only app (and, on a Mac, a .dmg).
+        mac = Path(temporary) / "macos-arm64"
+        on_mac = sys.platform == "darwin" and shutil.which("hdiutil")
+        subprocess.run([sys.executable, "-B", str(ROOT / "desktop/packaging/build_release.py"), "--out", str(mac),
+                        "--platform", "darwin", "--arch", "arm64", "--channel", "developers",
+                        *(() if on_mac else ("--no-dmg",))], check=True, stdout=subprocess.DEVNULL)
+        mac_release = json.loads((mac / "vteam-release.json").read_text(encoding="utf-8"))
+        assert (mac_release["platform"], mac_release["arch"]) == ("macos", "arm64"), mac_release
+        expected = {f"LeRTX-{ver}-macos-arm64.app.zip": "binary"}
+        if on_mac:
+            expected[f"LeRTX-{ver}-macos-arm64.dmg"] = "installer"
+        assert {a["file"]: a["kind"] for a in mac_release["artifacts"]} == expected, mac_release
+        assert all((a["channel"], a["platform"], a["arch"]) == ("developers", "macos", "arm64")
+                   for a in mac_release["artifacts"]), mac_release
+        with zipfile.ZipFile(mac / f"LeRTX-{ver}-macos-arm64.app.zip") as app:
+            locks = [Path(n).name for n in app.namelist() if "/desktop/locks/" in n]
+            assert locks == ["darwin-arm64.txt"], locks
+        if on_mac:
+            subprocess.run([sys.executable, "-B", str(ROOT / "verification/smoke_macos_release.py"),
+                            *(str(mac / name) for name in expected)], check=True)
+        else:
+            print("not on macOS; .dmg build and launcher smoke not checked")
     print(f"release packages for LeRTX {ver}: ok ({len(release['artifacts'])} artifacts)")
 
 

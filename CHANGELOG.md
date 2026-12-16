@@ -9,6 +9,10 @@
   app version changes instead of running a previous release's checkout.
   `--platform`/`--arch`/`--channel` build a single platform's deliverables
   (e.g. linux/amd64 for the `developers` channel).
+- Build native macOS arm64 deliverables on a Mac with `build_release.py --platform
+  darwin --arch arm64`: an arm64-only `LeRTX.app` ZIP and a drag-to-Applications
+  `.dmg`, verified by `verification/smoke_macos_release.py` (DMG mount, bundle lint,
+  defaults contract and an end-to-end launcher run).
 
 - Add automatic joint-limit discovery (Calibration menu) as an alternative to the
   guided calibration wizard. It probes each joint slowly under a bounded torque limit

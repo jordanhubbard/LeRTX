@@ -143,6 +143,7 @@ the same curated `manage.py package` bundle and carrying only its own lock:
 | `lertx_<v>_amd64.deb`, `lertx_<v>_arm64.deb` | Linux x86-64 / ARM64 | `sudo apt install ./lertx_<v>_<arch>.deb`, then `lertx` (or the LeRTX menu entry) |
 | `LeRTX-<v>-linux-<machine>.tar.gz` | Linux x86-64 / ARM64 | extract, `make run` |
 | `LeRTX-<v>-macos.app.zip` | macOS 11+ arm64 / x86-64 | unzip, move `LeRTX.app` to Applications, open |
+| `LeRTX-<v>-macos-arm64.app.zip`, `LeRTX-<v>-macos-arm64.dmg` | macOS 11+ Apple silicon | open the DMG and drag `LeRTX.app` to Applications (or unzip), open |
 | `LeRTX-Setup-<v>.exe` | Windows 11 x86-64 | run the per-user NSIS installer |
 | `LeRTX-<v>-portable.zip` | any | extract, `python desktop/manage.py run` |
 
@@ -152,7 +153,10 @@ needs NSIS 3 (`sudo apt install nsis`; `--skip-windows` omits it) and mirrors
 can build only its own natives, e.g. `--platform linux --arch amd64 --channel
 developers` writes just the amd64 `.deb` and tarball (no portable ZIP) with a
 matching `vteam-release.json`; artifact kinds are `installer`, `binary` or
-`package`. The Linux `lertx`
+`package`. On a Mac, `--platform darwin --arch arm64 --channel developers` writes an arm64-only
+app ZIP plus a drag-to-Applications `.dmg` (`hdiutil`; `--no-dmg` skips it on other
+hosts); `python3 verification/smoke_macos_release.py <dmg|zip>...` mounts/extracts
+them, checks the bundle and runs the real launcher in a throwaway HOME. The Linux `lertx`
 launcher stages the read-only `/usr/lib/lertx` source into
 `~/.local/share/lertx/<version>` and runs `manage.py` there (`lertx doctor`,
 `lertx test`, ...). The `.deb`, tarball and app ZIP are byte-reproducible;
