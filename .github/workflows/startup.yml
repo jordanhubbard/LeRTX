@@ -33,7 +33,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - name: Verify startup, failure recovery and pinned model bytes
-        run: python -B verification/test_desktop_manage.py
+        run: python -B litai/verification/test_desktop_manage.py
       - name: Install portable device test dependencies
         run: python -m pip install PySide6==6.12.0 pyserial==3.5
       - name: Install headless Qt runtime on Linux

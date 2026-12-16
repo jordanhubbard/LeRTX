@@ -18,7 +18,7 @@ jobs:
       - name: Install headless Qt runtime
         run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0 libpulse0
       - name: Check desktop source, portable regressions and package
-        run: python verification/release_check.py
+        run: python litai/verification/release_check.py
 
   framework:
     runs-on: ubuntu-24.04
@@ -31,8 +31,10 @@ jobs:
       - name: Install the pinned Literate AI release
         run: >-
           python -m pip install
-          'literate-ai @ https://github.com/jordanhubbard/literate-ai/releases/download/v1.2.0/literate_ai-1.2.0-py3-none-any.whl#sha256=e6ece36ee714ce30b4b63fc19dc880ce4838ca157e45607a3e524850d80c9686'
-      - name: Verify framework authority, locks and acceptance receipt
+          'literate-ai @ https://github.com/jordanhubbard/literate-ai/releases/download/v1.5.2/literate_ai-1.5.2-py3-none-any.whl#sha256=63f713c5c1dc9681adc101b7cc6303cdff44752d3d1fc0eae45f84d0e1a668e9'
+      - name: Verify framework authority, status and documentation checks
         run: |
-          litai verify > framework-verification.json
-          python -c 'import json; r=json.load(open("framework-verification.json")); print(json.dumps(r, indent=2)); assert r["ok"] and r["result"]["ok"], "Framework verification failed"'
+          litai status > framework-status.json
+          litai project validate . > framework-validate.json
+          litai docs check . > framework-docs.json
+          python -c 'import json; [assert_ok := (json.load(open(f))["ok"] or (_ for _ in ()).throw(AssertionError(f))) for f in ("framework-status.json", "framework-validate.json", "framework-docs.json")]'

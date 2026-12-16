@@ -14,7 +14,7 @@ class ResourceWheelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'differ'):verify(resources,first)
 
     def test_actual_model_tree_matches_packaged_dependency(self):
-        root=Path(__file__).resolve().parents[1]
+        root=Path(__file__).resolve().parents[2]
         self.assertGreater(verify(root/'desktop/source/lertx/resources/so101',root/'desktop/wheels/lertx_robot_assets-1.0.0-py3-none-any.whl'),20)
 
 if __name__=='__main__':unittest.main()

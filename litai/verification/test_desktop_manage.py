@@ -12,7 +12,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+LITAI_ROOT = ROOT / "litai"
 spec = importlib.util.spec_from_file_location("desktop_manage", ROOT / "desktop/manage.py")
 manage = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manage)
@@ -161,8 +162,8 @@ class StartupTests(unittest.TestCase):
                                  provenance["files"]["Simulation/SO101/" + path.name])
 
     def test_authoring_files_keep_canonical_lf_newlines(self):
-        paths = list((ROOT / "components").rglob("*.md"))
-        paths.extend((ROOT / "skills").rglob("SKILL.md"))
+        paths = list((LITAI_ROOT / "components").rglob("*.md"))
+        paths.extend((LITAI_ROOT / "skills").rglob("SKILL.md"))
         self.assertTrue(paths)
         for path in paths:
             with self.subTest(path=str(path.relative_to(ROOT))):

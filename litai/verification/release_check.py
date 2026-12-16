@@ -12,7 +12,8 @@ import sys
 import tempfile
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+LITAI_ROOT = ROOT / "litai"
 
 
 def digest(path):
@@ -31,7 +32,7 @@ def check(verify_authority=False):
                                    capture_output=True, text=True, timeout=120)
         if not json.loads(completed.stdout)["result"]["ok"]:
             raise RuntimeError("Current framework verification failed: " + completed.stdout)
-    evidence = json.loads((ROOT / "verification/upstream-release-review.json").read_text())
+    evidence = json.loads((LITAI_ROOT / "verification/upstream-release-review.json").read_text())
     source = ROOT / "desktop/source"
     expected = evidence["source_binding"]["files_relative_to_desktop_source"]
     actual = {p.relative_to(source).as_posix(): digest(p)
@@ -40,7 +41,7 @@ def check(verify_authority=False):
               and p.suffix not in (".pyc", ".pyo")}
     # Release prepare changes only this declared version mirror. Bind all other
     # branding bytes to native qualification, and require the current version.
-    project_version = json.loads((ROOT / "literate.project.json").read_text())["version"]
+    project_version = json.loads((LITAI_ROOT / "literate.project.json").read_text())["version"]
     branding = source / "lertx/branding.py"
     text = branding.read_text()
     if re.findall(r'^VERSION = "([^"]+)"$', text, flags=re.M) != [project_version]:
@@ -69,7 +70,7 @@ def check(verify_authority=False):
         raise RuntimeError("No portable tests discovered")
     for module in modules:
         run(sys.executable, "-m", "pytest", str(module), "-q")
-    run(sys.executable, "-m", "pytest", "verification/test_robot_asset_wheel.py", "-q")
+    run(sys.executable, "-m", "pytest", "litai/verification/test_robot_asset_wheel.py", "-q")
     package()
 
 
@@ -102,7 +103,7 @@ def package():
                             if c["case_id"] == "defaults-basic")
             if json.loads(result.stdout) != defaults:
                 raise RuntimeError("Extracted package defaults differ from contract")
-    version = json.loads((ROOT / "literate.project.json").read_text())["version"]
+    version = json.loads((LITAI_ROOT / "literate.project.json").read_text())["version"]
     destination = ROOT / f"dist/LeRTX-{version}.zip"
     destination.write_bytes(bundle.read_bytes())
     checksum = destination.with_suffix(".zip.sha256")
