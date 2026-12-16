@@ -18,11 +18,11 @@
       "project_identity": {
         "schema": "urn:literate-ai:schema:v1:content-identity",
         "algorithm": "sha256",
-        "digest": "a6c8fdc29a4e23ed34f4eabc5303f6ac6a24c3b92ae406c354e4e0484d66b61a"
+        "digest": "3da08ec0ac91ba458004de87da17b92d006caa694bca98659a6aaabb4f39ad36"
       },
       "repository_url": "https://github.com/jordanhubbard/literate-ai.git",
       "requested_revision": "release/1.5.x",
-      "resolved_revision": "c5bb6abe16413b7505a05b4325ae743b18da81c3",
+      "resolved_revision": "b0d7fd041e8baed7e85a34f4c22ae300013d2243",
       "parent_selection": {
         "schema": "urn:literate-ai:schema:v1:repository-parent-selection",
         "mode": "root",
@@ -35,7 +35,7 @@
     {
       "schema": "urn:literate-ai:schema:v1:content-identity",
       "algorithm": "sha256",
-      "digest": "a58460cdc756d1362d15d9f0db24940fef642d8b0800733565ad352e1fd7e965"
+      "digest": "1ebd3a73f0e32333cebd96450551566d54dc1ab5b2f4547e08c3b9bb71f9d414"
     }
   ]
 }
